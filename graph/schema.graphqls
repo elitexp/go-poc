@@ -1,0 +1,36 @@
+type Query {
+  users: [User!]!
+  offices: [Office!]!
+}
+
+directive @hasMany(
+  table: String!
+  foreignKey: String!
+  localKey: String!
+) on FIELD_DEFINITION
+
+directive @belongsTo(
+  table: String!
+  foreignKey: String!
+  ownerKey: String!
+) on FIELD_DEFINITION
+
+type User {
+  id: ID!
+  name: String!
+  email: String!
+  offices: [Office!]!
+  createdAt: String!
+  updatedAt: String!
+}
+
+type Office {
+  id: ID!
+  uuid: String!
+  name: String!
+  crmId: String!
+  provinceId: ID!
+  deactivatedAt: String
+  createdAt: String!
+  updatedAt: String!
+}
