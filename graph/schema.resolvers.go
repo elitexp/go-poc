@@ -31,6 +31,16 @@ func (r *officeResolver) DeactivatedAt(ctx context.Context, obj *models.Office) 
 	return &formatted, nil
 }
 
+// Users is the resolver for the users field.
+func (r *officeResolver) Users(ctx context.Context, obj *models.Office, roles []string, includeDeactivated *bool) ([]*models.OfficeUserRole, error) {
+	var users []*models.OfficeUserRole
+	query := officeUserRolesQuery(roles, includeDeactivated).Where("office_user_roles.office_id", obj.ID)
+	if err := query.Get(&users); err != nil {
+		return nil, fmt.Errorf("failed to fetch office users: %w", err)
+	}
+	return users, nil
+}
+
 // CreatedAt is the resolver for the createdAt field.
 func (r *officeResolver) CreatedAt(ctx context.Context, obj *models.Office) (string, error) {
 	return obj.CreatedAt.Format("2006-01-02T15:04:05Z07:00"), nil
@@ -41,10 +51,64 @@ func (r *officeResolver) UpdatedAt(ctx context.Context, obj *models.Office) (str
 	return obj.UpdatedAt.Format("2006-01-02T15:04:05Z07:00"), nil
 }
 
+// ID is the resolver for the id field.
+func (r *officeRoleResolver) ID(ctx context.Context, obj *models.OfficeRole) (string, error) {
+	return strconv.FormatUint(uint64(obj.ID), 10), nil
+}
+
+// CreatedAt is the resolver for the createdAt field.
+func (r *officeRoleResolver) CreatedAt(ctx context.Context, obj *models.OfficeRole) (string, error) {
+	return obj.CreatedAt.Format("2006-01-02T15:04:05Z07:00"), nil
+}
+
+// UpdatedAt is the resolver for the updatedAt field.
+func (r *officeRoleResolver) UpdatedAt(ctx context.Context, obj *models.OfficeRole) (string, error) {
+	return obj.UpdatedAt.Format("2006-01-02T15:04:05Z07:00"), nil
+}
+
+// ID is the resolver for the id field.
+func (r *officeUserRoleResolver) ID(ctx context.Context, obj *models.OfficeUserRole) (string, error) {
+	return strconv.FormatUint(uint64(obj.ID), 10), nil
+}
+
+// OfficeID is the resolver for the officeId field.
+func (r *officeUserRoleResolver) OfficeID(ctx context.Context, obj *models.OfficeUserRole) (string, error) {
+	return strconv.FormatUint(uint64(obj.OfficeID), 10), nil
+}
+
+// UserID is the resolver for the userId field.
+func (r *officeUserRoleResolver) UserID(ctx context.Context, obj *models.OfficeUserRole) (string, error) {
+	return strconv.FormatUint(uint64(obj.UserID), 10), nil
+}
+
+// RoleID is the resolver for the roleId field.
+func (r *officeUserRoleResolver) RoleID(ctx context.Context, obj *models.OfficeUserRole) (string, error) {
+	return strconv.FormatUint(uint64(obj.RoleID), 10), nil
+}
+
+// DeactivatedAt is the resolver for the deactivatedAt field.
+func (r *officeUserRoleResolver) DeactivatedAt(ctx context.Context, obj *models.OfficeUserRole) (*string, error) {
+	if obj.DeactivatedAt == nil {
+		return nil, nil
+	}
+	formatted := obj.DeactivatedAt.Format("2006-01-02T15:04:05Z07:00")
+	return &formatted, nil
+}
+
+// CreatedAt is the resolver for the createdAt field.
+func (r *officeUserRoleResolver) CreatedAt(ctx context.Context, obj *models.OfficeUserRole) (string, error) {
+	return obj.CreatedAt.Format("2006-01-02T15:04:05Z07:00"), nil
+}
+
+// UpdatedAt is the resolver for the updatedAt field.
+func (r *officeUserRoleResolver) UpdatedAt(ctx context.Context, obj *models.OfficeUserRole) (string, error) {
+	return obj.UpdatedAt.Format("2006-01-02T15:04:05Z07:00"), nil
+}
+
 // Users is the resolver for the users field.
 func (r *queryResolver) Users(ctx context.Context) ([]*models.User, error) {
 	var users []*models.User
-	if err := facades.Orm().Query().Table("users").Get(&users); err != nil {
+	if err := facades.Orm().Query().Table("users").WhereNotNull("users.email_verified_at").Get(&users); err != nil {
 		return nil, fmt.Errorf("failed to fetch users: %w", err)
 	}
 	return users, nil
@@ -64,6 +128,16 @@ func (r *userResolver) ID(ctx context.Context, obj *models.User) (string, error)
 	return strconv.FormatUint(uint64(obj.ID), 10), nil
 }
 
+// OfficeUserRoles is the resolver for the officeUserRoles field.
+func (r *userResolver) OfficeUserRoles(ctx context.Context, obj *models.User, roles []string, includeDeactivated *bool) ([]*models.OfficeUserRole, error) {
+	var officeUserRoles []*models.OfficeUserRole
+	query := officeUserRolesQuery(roles, includeDeactivated).Where("office_user_roles.user_id", obj.ID)
+	if err := query.Get(&officeUserRoles); err != nil {
+		return nil, fmt.Errorf("failed to fetch office user roles: %w", err)
+	}
+	return officeUserRoles, nil
+}
+
 // CreatedAt is the resolver for the createdAt field.
 func (r *userResolver) CreatedAt(ctx context.Context, obj *models.User) (string, error) {
 	return obj.CreatedAt.Format("2006-01-02T15:04:05Z07:00"), nil
@@ -74,13 +148,14 @@ func (r *userResolver) UpdatedAt(ctx context.Context, obj *models.User) (string,
 	return obj.UpdatedAt.Format("2006-01-02T15:04:05Z07:00"), nil
 }
 
-// Offices is the resolver for the offices field.
-func (r *userResolver) Offices(ctx context.Context, obj *models.User) ([]*models.Office, error) {
-	return obj.Offices, nil
-}
-
 // Office returns OfficeResolver implementation.
 func (r *Resolver) Office() OfficeResolver { return &officeResolver{r} }
+
+// OfficeRole returns OfficeRoleResolver implementation.
+func (r *Resolver) OfficeRole() OfficeRoleResolver { return &officeRoleResolver{r} }
+
+// OfficeUserRole returns OfficeUserRoleResolver implementation.
+func (r *Resolver) OfficeUserRole() OfficeUserRoleResolver { return &officeUserRoleResolver{r} }
 
 // Query returns QueryResolver implementation.
 func (r *Resolver) Query() QueryResolver { return &queryResolver{r} }
@@ -89,17 +164,7 @@ func (r *Resolver) Query() QueryResolver { return &queryResolver{r} }
 func (r *Resolver) User() UserResolver { return &userResolver{r} }
 
 type officeResolver struct{ *Resolver }
+type officeRoleResolver struct{ *Resolver }
+type officeUserRoleResolver struct{ *Resolver }
 type queryResolver struct{ *Resolver }
 type userResolver struct{ *Resolver }
-
-// !!! WARNING !!!
-// The code below was going to be deleted when updating resolvers. It has been copied here so you have
-// one last chance to move it out of harms way if you want. There are two reasons this happens:
-//  - When renaming or deleting a resolver the old code will be put in here. You can safely delete
-//    it when you're done.
-//  - You have helper methods in this file. Move them out to keep these resolver files clean.
-/*
-	func (r *userResolver) Offices(ctx context.Context, obj *models.User) ([]*models.Office, error) {
-	return obj.Offices, nil
-}
-*/

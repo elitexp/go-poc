@@ -21,5 +21,15 @@ autobind:
 models:
   User:
     model: goravel/app/models.User
+    fields:
+      officeUserRoles:
+        resolver: true
   Office:
     model: goravel/app/models.Office
+    fields:
+      users:
+        resolver: true
+  OfficeRole:
+    model: goravel/app/models.OfficeRole
+  OfficeUserRole:
+    model: goravel/app/models.OfficeUserRole

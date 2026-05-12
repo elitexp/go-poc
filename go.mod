@@ -12,7 +12,10 @@ require (
 	github.com/goravel/postgres v1.17.1
 	github.com/stretchr/testify v1.11.1
 	github.com/vektah/gqlparser/v2 v2.5.30
+	go-directives v0.0.0
 )
+
+replace go-directives => ../go-directives
 
 require (
 	github.com/agnivade/levenshtein v1.2.1 // indirect

@@ -18,49 +18,6 @@ import (
 
 type Resolver struct{}
 
-func HasManyDirective(ctx context.Context, obj any, next graphql.Resolver, table string, foreignKey string, localKey string) (any, error) {
-	if obj == nil {
-		return next(ctx)
-	}
-
-	fieldName := fieldNameFromContext(ctx)
-	if fieldName != "" {
-		if preloaded, ok := findFieldValue(obj, fieldName); ok {
-			if preloaded.Kind() == reflect.Slice && !preloaded.IsNil() {
-				return preloaded.Interface(), nil
-			}
-			if preloaded.Kind() == reflect.Pointer && !preloaded.IsNil() {
-				return preloaded.Interface(), nil
-			}
-			if preloaded.Kind() != reflect.Slice && preloaded.Kind() != reflect.Pointer {
-				return preloaded.Interface(), nil
-			}
-		}
-	}
-
-	value := resolveFieldValue(obj, localKey)
-	if value == nil {
-		if empty := emptySliceForField(obj, fieldName); empty != nil {
-			return empty, nil
-		}
-		return []map[string]any{}, nil
-	}
-
-	if dest, ok := newSliceForField(obj, fieldName); ok {
-		if err := facades.Orm().Query().Table(table).Where(foreignKey, value).Get(dest.Interface()); err != nil {
-			return nil, fmt.Errorf("failed to load %s for %s: %w", table, localKey, err)
-		}
-		return dest.Elem().Interface(), nil
-	}
-
-	var records []map[string]any
-	if err := facades.Orm().Query().Table(table).Where(foreignKey, value).Get(&records); err != nil {
-		return nil, fmt.Errorf("failed to load %s for %s: %w", table, localKey, err)
-	}
-
-	return records, nil
-}
-
 func BelongsToDirective(ctx context.Context, obj any, next graphql.Resolver, table string, foreignKey string, ownerKey string) (any, error) {
 	if obj == nil {
 		return next(ctx)

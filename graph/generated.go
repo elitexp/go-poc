@@ -40,6 +40,8 @@ type Config struct {
 
 type ResolverRoot interface {
 	Office() OfficeResolver
+	OfficeRole() OfficeRoleResolver
+	OfficeUserRole() OfficeUserRoleResolver
 	Query() QueryResolver
 	User() UserResolver
 }
@@ -59,6 +61,27 @@ type ComplexityRoot struct {
 		ProvinceID    func(childComplexity int) int
 		UUID          func(childComplexity int) int
 		UpdatedAt     func(childComplexity int) int
+		Users         func(childComplexity int, roles []string, includeDeactivated *bool) int
+	}
+
+	OfficeRole struct {
+		CreatedAt   func(childComplexity int) int
+		DisplayName func(childComplexity int) int
+		ID          func(childComplexity int) int
+		Name        func(childComplexity int) int
+		UpdatedAt   func(childComplexity int) int
+	}
+
+	OfficeUserRole struct {
+		CreatedAt     func(childComplexity int) int
+		DeactivatedAt func(childComplexity int) int
+		ID            func(childComplexity int) int
+		OfficeID      func(childComplexity int) int
+		Role          func(childComplexity int) int
+		RoleID        func(childComplexity int) int
+		UpdatedAt     func(childComplexity int) int
+		User          func(childComplexity int) int
+		UserID        func(childComplexity int) int
 	}
 
 	Query struct {
@@ -67,12 +90,13 @@ type ComplexityRoot struct {
 	}
 
 	User struct {
-		CreatedAt func(childComplexity int) int
-		Email     func(childComplexity int) int
-		ID        func(childComplexity int) int
-		Name      func(childComplexity int) int
-		Offices   func(childComplexity int) int
-		UpdatedAt func(childComplexity int) int
+		CreatedAt       func(childComplexity int) int
+		Email           func(childComplexity int) int
+		ID              func(childComplexity int) int
+		Name            func(childComplexity int) int
+		OfficeUserRoles func(childComplexity int, roles []string, includeDeactivated *bool) int
+		Offices         func(childComplexity int) int
+		UpdatedAt       func(childComplexity int) int
 	}
 }
 
@@ -81,8 +105,24 @@ type OfficeResolver interface {
 
 	ProvinceID(ctx context.Context, obj *models.Office) (string, error)
 	DeactivatedAt(ctx context.Context, obj *models.Office) (*string, error)
+	Users(ctx context.Context, obj *models.Office, roles []string, includeDeactivated *bool) ([]*models.OfficeUserRole, error)
 	CreatedAt(ctx context.Context, obj *models.Office) (string, error)
 	UpdatedAt(ctx context.Context, obj *models.Office) (string, error)
+}
+type OfficeRoleResolver interface {
+	ID(ctx context.Context, obj *models.OfficeRole) (string, error)
+
+	CreatedAt(ctx context.Context, obj *models.OfficeRole) (string, error)
+	UpdatedAt(ctx context.Context, obj *models.OfficeRole) (string, error)
+}
+type OfficeUserRoleResolver interface {
+	ID(ctx context.Context, obj *models.OfficeUserRole) (string, error)
+	OfficeID(ctx context.Context, obj *models.OfficeUserRole) (string, error)
+	UserID(ctx context.Context, obj *models.OfficeUserRole) (string, error)
+	RoleID(ctx context.Context, obj *models.OfficeUserRole) (string, error)
+	DeactivatedAt(ctx context.Context, obj *models.OfficeUserRole) (*string, error)
+	CreatedAt(ctx context.Context, obj *models.OfficeUserRole) (string, error)
+	UpdatedAt(ctx context.Context, obj *models.OfficeUserRole) (string, error)
 }
 type QueryResolver interface {
 	Users(ctx context.Context) ([]*models.User, error)
@@ -91,6 +131,7 @@ type QueryResolver interface {
 type UserResolver interface {
 	ID(ctx context.Context, obj *models.User) (string, error)
 
+	OfficeUserRoles(ctx context.Context, obj *models.User, roles []string, includeDeactivated *bool) ([]*models.OfficeUserRole, error)
 	CreatedAt(ctx context.Context, obj *models.User) (string, error)
 	UpdatedAt(ctx context.Context, obj *models.User) (string, error)
 }
@@ -162,6 +203,103 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Office.UpdatedAt(childComplexity), true
+	case "Office.users":
+		if e.complexity.Office.Users == nil {
+			break
+		}
+
+		args, err := ec.field_Office_users_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Office.Users(childComplexity, args["roles"].([]string), args["includeDeactivated"].(*bool)), true
+
+	case "OfficeRole.createdAt":
+		if e.complexity.OfficeRole.CreatedAt == nil {
+			break
+		}
+
+		return e.complexity.OfficeRole.CreatedAt(childComplexity), true
+	case "OfficeRole.displayName":
+		if e.complexity.OfficeRole.DisplayName == nil {
+			break
+		}
+
+		return e.complexity.OfficeRole.DisplayName(childComplexity), true
+	case "OfficeRole.id":
+		if e.complexity.OfficeRole.ID == nil {
+			break
+		}
+
+		return e.complexity.OfficeRole.ID(childComplexity), true
+	case "OfficeRole.name":
+		if e.complexity.OfficeRole.Name == nil {
+			break
+		}
+
+		return e.complexity.OfficeRole.Name(childComplexity), true
+	case "OfficeRole.updatedAt":
+		if e.complexity.OfficeRole.UpdatedAt == nil {
+			break
+		}
+
+		return e.complexity.OfficeRole.UpdatedAt(childComplexity), true
+
+	case "OfficeUserRole.createdAt":
+		if e.complexity.OfficeUserRole.CreatedAt == nil {
+			break
+		}
+
+		return e.complexity.OfficeUserRole.CreatedAt(childComplexity), true
+	case "OfficeUserRole.deactivatedAt":
+		if e.complexity.OfficeUserRole.DeactivatedAt == nil {
+			break
+		}
+
+		return e.complexity.OfficeUserRole.DeactivatedAt(childComplexity), true
+	case "OfficeUserRole.id":
+		if e.complexity.OfficeUserRole.ID == nil {
+			break
+		}
+
+		return e.complexity.OfficeUserRole.ID(childComplexity), true
+	case "OfficeUserRole.officeId":
+		if e.complexity.OfficeUserRole.OfficeID == nil {
+			break
+		}
+
+		return e.complexity.OfficeUserRole.OfficeID(childComplexity), true
+	case "OfficeUserRole.role":
+		if e.complexity.OfficeUserRole.Role == nil {
+			break
+		}
+
+		return e.complexity.OfficeUserRole.Role(childComplexity), true
+	case "OfficeUserRole.roleId":
+		if e.complexity.OfficeUserRole.RoleID == nil {
+			break
+		}
+
+		return e.complexity.OfficeUserRole.RoleID(childComplexity), true
+	case "OfficeUserRole.updatedAt":
+		if e.complexity.OfficeUserRole.UpdatedAt == nil {
+			break
+		}
+
+		return e.complexity.OfficeUserRole.UpdatedAt(childComplexity), true
+	case "OfficeUserRole.user":
+		if e.complexity.OfficeUserRole.User == nil {
+			break
+		}
+
+		return e.complexity.OfficeUserRole.User(childComplexity), true
+	case "OfficeUserRole.userId":
+		if e.complexity.OfficeUserRole.UserID == nil {
+			break
+		}
+
+		return e.complexity.OfficeUserRole.UserID(childComplexity), true
 
 	case "Query.offices":
 		if e.complexity.Query.Offices == nil {
@@ -200,6 +338,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.User.Name(childComplexity), true
+	case "User.officeUserRoles":
+		if e.complexity.User.OfficeUserRoles == nil {
+			break
+		}
+
+		args, err := ec.field_User_officeUserRoles_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.User.OfficeUserRoles(childComplexity, args["roles"].([]string), args["includeDeactivated"].(*bool)), true
 	case "User.offices":
 		if e.complexity.User.Offices == nil {
 			break
@@ -363,6 +512,22 @@ func (ec *executionContext) dir_hasMany_args(ctx context.Context, rawArgs map[st
 	return args, nil
 }
 
+func (ec *executionContext) field_Office_users_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "roles", ec.unmarshalOString2ᚕstringᚄ)
+	if err != nil {
+		return nil, err
+	}
+	args["roles"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "includeDeactivated", ec.unmarshalOBoolean2ᚖbool)
+	if err != nil {
+		return nil, err
+	}
+	args["includeDeactivated"] = arg1
+	return args, nil
+}
+
 func (ec *executionContext) field_Query___type_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
@@ -371,6 +536,22 @@ func (ec *executionContext) field_Query___type_args(ctx context.Context, rawArgs
 		return nil, err
 	}
 	args["name"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_User_officeUserRoles_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "roles", ec.unmarshalOString2ᚕstringᚄ)
+	if err != nil {
+		return nil, err
+	}
+	args["roles"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "includeDeactivated", ec.unmarshalOBoolean2ᚖbool)
+	if err != nil {
+		return nil, err
+	}
+	args["includeDeactivated"] = arg1
 	return args, nil
 }
 
@@ -600,6 +781,95 @@ func (ec *executionContext) fieldContext_Office_deactivatedAt(_ context.Context,
 	return fc, nil
 }
 
+func (ec *executionContext) _Office_users(ctx context.Context, field graphql.CollectedField, obj *models.Office) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Office_users,
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.resolvers.Office().Users(ctx, obj, fc.Args["roles"].([]string), fc.Args["includeDeactivated"].(*bool))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				table, err := ec.unmarshalNString2string(ctx, "office_user_roles")
+				if err != nil {
+					var zeroVal []*models.OfficeUserRole
+					return zeroVal, err
+				}
+				foreignKey, err := ec.unmarshalNString2string(ctx, "office_id")
+				if err != nil {
+					var zeroVal []*models.OfficeUserRole
+					return zeroVal, err
+				}
+				localKey, err := ec.unmarshalNString2string(ctx, "id")
+				if err != nil {
+					var zeroVal []*models.OfficeUserRole
+					return zeroVal, err
+				}
+				if ec.directives.HasMany == nil {
+					var zeroVal []*models.OfficeUserRole
+					return zeroVal, errors.New("directive hasMany is not implemented")
+				}
+				return ec.directives.HasMany(ctx, obj, directive0, table, foreignKey, localKey)
+			}
+
+			next = directive1
+			return next
+		},
+		ec.marshalNOfficeUserRole2ᚕᚖgoravelᚋappᚋmodelsᚐOfficeUserRoleᚄ,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_Office_users(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Office",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "id":
+				return ec.fieldContext_OfficeUserRole_id(ctx, field)
+			case "officeId":
+				return ec.fieldContext_OfficeUserRole_officeId(ctx, field)
+			case "userId":
+				return ec.fieldContext_OfficeUserRole_userId(ctx, field)
+			case "roleId":
+				return ec.fieldContext_OfficeUserRole_roleId(ctx, field)
+			case "deactivatedAt":
+				return ec.fieldContext_OfficeUserRole_deactivatedAt(ctx, field)
+			case "createdAt":
+				return ec.fieldContext_OfficeUserRole_createdAt(ctx, field)
+			case "updatedAt":
+				return ec.fieldContext_OfficeUserRole_updatedAt(ctx, field)
+			case "role":
+				return ec.fieldContext_OfficeUserRole_role(ctx, field)
+			case "user":
+				return ec.fieldContext_OfficeUserRole_user(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type OfficeUserRole", field.Name)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Office_users_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Office_createdAt(ctx context.Context, field graphql.CollectedField, obj *models.Office) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -658,6 +928,496 @@ func (ec *executionContext) fieldContext_Office_updatedAt(_ context.Context, fie
 	return fc, nil
 }
 
+func (ec *executionContext) _OfficeRole_id(ctx context.Context, field graphql.CollectedField, obj *models.OfficeRole) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_OfficeRole_id,
+		func(ctx context.Context) (any, error) {
+			return ec.resolvers.OfficeRole().ID(ctx, obj)
+		},
+		nil,
+		ec.marshalNID2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_OfficeRole_id(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "OfficeRole",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type ID does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _OfficeRole_name(ctx context.Context, field graphql.CollectedField, obj *models.OfficeRole) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_OfficeRole_name,
+		func(ctx context.Context) (any, error) {
+			return obj.Name, nil
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_OfficeRole_name(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "OfficeRole",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _OfficeRole_displayName(ctx context.Context, field graphql.CollectedField, obj *models.OfficeRole) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_OfficeRole_displayName,
+		func(ctx context.Context) (any, error) {
+			return obj.DisplayName, nil
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_OfficeRole_displayName(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "OfficeRole",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _OfficeRole_createdAt(ctx context.Context, field graphql.CollectedField, obj *models.OfficeRole) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_OfficeRole_createdAt,
+		func(ctx context.Context) (any, error) {
+			return ec.resolvers.OfficeRole().CreatedAt(ctx, obj)
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_OfficeRole_createdAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "OfficeRole",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _OfficeRole_updatedAt(ctx context.Context, field graphql.CollectedField, obj *models.OfficeRole) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_OfficeRole_updatedAt,
+		func(ctx context.Context) (any, error) {
+			return ec.resolvers.OfficeRole().UpdatedAt(ctx, obj)
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_OfficeRole_updatedAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "OfficeRole",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _OfficeUserRole_id(ctx context.Context, field graphql.CollectedField, obj *models.OfficeUserRole) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_OfficeUserRole_id,
+		func(ctx context.Context) (any, error) {
+			return ec.resolvers.OfficeUserRole().ID(ctx, obj)
+		},
+		nil,
+		ec.marshalNID2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_OfficeUserRole_id(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "OfficeUserRole",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type ID does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _OfficeUserRole_officeId(ctx context.Context, field graphql.CollectedField, obj *models.OfficeUserRole) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_OfficeUserRole_officeId,
+		func(ctx context.Context) (any, error) {
+			return ec.resolvers.OfficeUserRole().OfficeID(ctx, obj)
+		},
+		nil,
+		ec.marshalNID2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_OfficeUserRole_officeId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "OfficeUserRole",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type ID does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _OfficeUserRole_userId(ctx context.Context, field graphql.CollectedField, obj *models.OfficeUserRole) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_OfficeUserRole_userId,
+		func(ctx context.Context) (any, error) {
+			return ec.resolvers.OfficeUserRole().UserID(ctx, obj)
+		},
+		nil,
+		ec.marshalNID2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_OfficeUserRole_userId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "OfficeUserRole",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type ID does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _OfficeUserRole_roleId(ctx context.Context, field graphql.CollectedField, obj *models.OfficeUserRole) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_OfficeUserRole_roleId,
+		func(ctx context.Context) (any, error) {
+			return ec.resolvers.OfficeUserRole().RoleID(ctx, obj)
+		},
+		nil,
+		ec.marshalNID2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_OfficeUserRole_roleId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "OfficeUserRole",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type ID does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _OfficeUserRole_deactivatedAt(ctx context.Context, field graphql.CollectedField, obj *models.OfficeUserRole) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_OfficeUserRole_deactivatedAt,
+		func(ctx context.Context) (any, error) {
+			return ec.resolvers.OfficeUserRole().DeactivatedAt(ctx, obj)
+		},
+		nil,
+		ec.marshalOString2ᚖstring,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_OfficeUserRole_deactivatedAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "OfficeUserRole",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _OfficeUserRole_createdAt(ctx context.Context, field graphql.CollectedField, obj *models.OfficeUserRole) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_OfficeUserRole_createdAt,
+		func(ctx context.Context) (any, error) {
+			return ec.resolvers.OfficeUserRole().CreatedAt(ctx, obj)
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_OfficeUserRole_createdAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "OfficeUserRole",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _OfficeUserRole_updatedAt(ctx context.Context, field graphql.CollectedField, obj *models.OfficeUserRole) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_OfficeUserRole_updatedAt,
+		func(ctx context.Context) (any, error) {
+			return ec.resolvers.OfficeUserRole().UpdatedAt(ctx, obj)
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_OfficeUserRole_updatedAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "OfficeUserRole",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _OfficeUserRole_role(ctx context.Context, field graphql.CollectedField, obj *models.OfficeUserRole) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_OfficeUserRole_role,
+		func(ctx context.Context) (any, error) {
+			return obj.Role, nil
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				table, err := ec.unmarshalNString2string(ctx, "office_roles")
+				if err != nil {
+					var zeroVal *models.OfficeRole
+					return zeroVal, err
+				}
+				foreignKey, err := ec.unmarshalNString2string(ctx, "role_id")
+				if err != nil {
+					var zeroVal *models.OfficeRole
+					return zeroVal, err
+				}
+				ownerKey, err := ec.unmarshalNString2string(ctx, "id")
+				if err != nil {
+					var zeroVal *models.OfficeRole
+					return zeroVal, err
+				}
+				if ec.directives.BelongsTo == nil {
+					var zeroVal *models.OfficeRole
+					return zeroVal, errors.New("directive belongsTo is not implemented")
+				}
+				return ec.directives.BelongsTo(ctx, obj, directive0, table, foreignKey, ownerKey)
+			}
+
+			next = directive1
+			return next
+		},
+		ec.marshalOOfficeRole2ᚖgoravelᚋappᚋmodelsᚐOfficeRole,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_OfficeUserRole_role(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "OfficeUserRole",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "id":
+				return ec.fieldContext_OfficeRole_id(ctx, field)
+			case "name":
+				return ec.fieldContext_OfficeRole_name(ctx, field)
+			case "displayName":
+				return ec.fieldContext_OfficeRole_displayName(ctx, field)
+			case "createdAt":
+				return ec.fieldContext_OfficeRole_createdAt(ctx, field)
+			case "updatedAt":
+				return ec.fieldContext_OfficeRole_updatedAt(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type OfficeRole", field.Name)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _OfficeUserRole_user(ctx context.Context, field graphql.CollectedField, obj *models.OfficeUserRole) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_OfficeUserRole_user,
+		func(ctx context.Context) (any, error) {
+			return obj.User, nil
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				table, err := ec.unmarshalNString2string(ctx, "users")
+				if err != nil {
+					var zeroVal *models.User
+					return zeroVal, err
+				}
+				foreignKey, err := ec.unmarshalNString2string(ctx, "user_id")
+				if err != nil {
+					var zeroVal *models.User
+					return zeroVal, err
+				}
+				ownerKey, err := ec.unmarshalNString2string(ctx, "id")
+				if err != nil {
+					var zeroVal *models.User
+					return zeroVal, err
+				}
+				if ec.directives.BelongsTo == nil {
+					var zeroVal *models.User
+					return zeroVal, errors.New("directive belongsTo is not implemented")
+				}
+				return ec.directives.BelongsTo(ctx, obj, directive0, table, foreignKey, ownerKey)
+			}
+
+			next = directive1
+			return next
+		},
+		ec.marshalOUser2ᚖgoravelᚋappᚋmodelsᚐUser,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_OfficeUserRole_user(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "OfficeUserRole",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "id":
+				return ec.fieldContext_User_id(ctx, field)
+			case "name":
+				return ec.fieldContext_User_name(ctx, field)
+			case "email":
+				return ec.fieldContext_User_email(ctx, field)
+			case "offices":
+				return ec.fieldContext_User_offices(ctx, field)
+			case "officeUserRoles":
+				return ec.fieldContext_User_officeUserRoles(ctx, field)
+			case "createdAt":
+				return ec.fieldContext_User_createdAt(ctx, field)
+			case "updatedAt":
+				return ec.fieldContext_User_updatedAt(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type User", field.Name)
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Query_users(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -690,6 +1450,8 @@ func (ec *executionContext) fieldContext_Query_users(_ context.Context, field gr
 				return ec.fieldContext_User_email(ctx, field)
 			case "offices":
 				return ec.fieldContext_User_offices(ctx, field)
+			case "officeUserRoles":
+				return ec.fieldContext_User_officeUserRoles(ctx, field)
 			case "createdAt":
 				return ec.fieldContext_User_createdAt(ctx, field)
 			case "updatedAt":
@@ -737,6 +1499,8 @@ func (ec *executionContext) fieldContext_Query_offices(_ context.Context, field 
 				return ec.fieldContext_Office_provinceId(ctx, field)
 			case "deactivatedAt":
 				return ec.fieldContext_Office_deactivatedAt(ctx, field)
+			case "users":
+				return ec.fieldContext_Office_users(ctx, field)
 			case "createdAt":
 				return ec.fieldContext_Office_createdAt(ctx, field)
 			case "updatedAt":
@@ -979,6 +1743,8 @@ func (ec *executionContext) fieldContext_User_offices(_ context.Context, field g
 				return ec.fieldContext_Office_provinceId(ctx, field)
 			case "deactivatedAt":
 				return ec.fieldContext_Office_deactivatedAt(ctx, field)
+			case "users":
+				return ec.fieldContext_Office_users(ctx, field)
 			case "createdAt":
 				return ec.fieldContext_Office_createdAt(ctx, field)
 			case "updatedAt":
@@ -986,6 +1752,95 @@ func (ec *executionContext) fieldContext_User_offices(_ context.Context, field g
 			}
 			return nil, fmt.Errorf("no field named %q was found under type Office", field.Name)
 		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _User_officeUserRoles(ctx context.Context, field graphql.CollectedField, obj *models.User) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_User_officeUserRoles,
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.resolvers.User().OfficeUserRoles(ctx, obj, fc.Args["roles"].([]string), fc.Args["includeDeactivated"].(*bool))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				table, err := ec.unmarshalNString2string(ctx, "office_user_roles")
+				if err != nil {
+					var zeroVal []*models.OfficeUserRole
+					return zeroVal, err
+				}
+				foreignKey, err := ec.unmarshalNString2string(ctx, "user_id")
+				if err != nil {
+					var zeroVal []*models.OfficeUserRole
+					return zeroVal, err
+				}
+				localKey, err := ec.unmarshalNString2string(ctx, "id")
+				if err != nil {
+					var zeroVal []*models.OfficeUserRole
+					return zeroVal, err
+				}
+				if ec.directives.HasMany == nil {
+					var zeroVal []*models.OfficeUserRole
+					return zeroVal, errors.New("directive hasMany is not implemented")
+				}
+				return ec.directives.HasMany(ctx, obj, directive0, table, foreignKey, localKey)
+			}
+
+			next = directive1
+			return next
+		},
+		ec.marshalNOfficeUserRole2ᚕᚖgoravelᚋappᚋmodelsᚐOfficeUserRoleᚄ,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_User_officeUserRoles(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "User",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "id":
+				return ec.fieldContext_OfficeUserRole_id(ctx, field)
+			case "officeId":
+				return ec.fieldContext_OfficeUserRole_officeId(ctx, field)
+			case "userId":
+				return ec.fieldContext_OfficeUserRole_userId(ctx, field)
+			case "roleId":
+				return ec.fieldContext_OfficeUserRole_roleId(ctx, field)
+			case "deactivatedAt":
+				return ec.fieldContext_OfficeUserRole_deactivatedAt(ctx, field)
+			case "createdAt":
+				return ec.fieldContext_OfficeUserRole_createdAt(ctx, field)
+			case "updatedAt":
+				return ec.fieldContext_OfficeUserRole_updatedAt(ctx, field)
+			case "role":
+				return ec.fieldContext_OfficeUserRole_role(ctx, field)
+			case "user":
+				return ec.fieldContext_OfficeUserRole_user(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type OfficeUserRole", field.Name)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_User_officeUserRoles_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
 	}
 	return fc, nil
 }
@@ -2633,6 +3488,42 @@ func (ec *executionContext) _Office(ctx context.Context, sel ast.SelectionSet, o
 			}
 
 			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		case "users":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._Office_users(ctx, field, obj)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
 		case "createdAt":
 			field := field
 
@@ -2705,6 +3596,445 @@ func (ec *executionContext) _Office(ctx context.Context, sel ast.SelectionSet, o
 			}
 
 			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
+var officeRoleImplementors = []string{"OfficeRole"}
+
+func (ec *executionContext) _OfficeRole(ctx context.Context, sel ast.SelectionSet, obj *models.OfficeRole) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, officeRoleImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("OfficeRole")
+		case "id":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._OfficeRole_id(ctx, field, obj)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		case "name":
+			out.Values[i] = ec._OfficeRole_name(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "displayName":
+			out.Values[i] = ec._OfficeRole_displayName(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "createdAt":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._OfficeRole_createdAt(ctx, field, obj)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		case "updatedAt":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._OfficeRole_updatedAt(ctx, field, obj)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
+var officeUserRoleImplementors = []string{"OfficeUserRole"}
+
+func (ec *executionContext) _OfficeUserRole(ctx context.Context, sel ast.SelectionSet, obj *models.OfficeUserRole) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, officeUserRoleImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("OfficeUserRole")
+		case "id":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._OfficeUserRole_id(ctx, field, obj)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		case "officeId":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._OfficeUserRole_officeId(ctx, field, obj)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		case "userId":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._OfficeUserRole_userId(ctx, field, obj)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		case "roleId":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._OfficeUserRole_roleId(ctx, field, obj)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		case "deactivatedAt":
+			field := field
+
+			innerFunc := func(ctx context.Context, _ *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._OfficeUserRole_deactivatedAt(ctx, field, obj)
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		case "createdAt":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._OfficeUserRole_createdAt(ctx, field, obj)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		case "updatedAt":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._OfficeUserRole_updatedAt(ctx, field, obj)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		case "role":
+			out.Values[i] = ec._OfficeUserRole_role(ctx, field, obj)
+		case "user":
+			out.Values[i] = ec._OfficeUserRole_user(ctx, field, obj)
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
 		}
@@ -2884,6 +4214,42 @@ func (ec *executionContext) _User(ctx context.Context, sel ast.SelectionSet, obj
 			if out.Values[i] == graphql.Null {
 				atomic.AddUint32(&out.Invalids, 1)
 			}
+		case "officeUserRoles":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._User_officeUserRoles(ctx, field, obj)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
 		case "createdAt":
 			field := field
 
@@ -3400,6 +4766,60 @@ func (ec *executionContext) marshalNOffice2ᚖgoravelᚋappᚋmodelsᚐOffice(ct
 	return ec._Office(ctx, sel, v)
 }
 
+func (ec *executionContext) marshalNOfficeUserRole2ᚕᚖgoravelᚋappᚋmodelsᚐOfficeUserRoleᚄ(ctx context.Context, sel ast.SelectionSet, v []*models.OfficeUserRole) graphql.Marshaler {
+	ret := make(graphql.Array, len(v))
+	var wg sync.WaitGroup
+	isLen1 := len(v) == 1
+	if !isLen1 {
+		wg.Add(len(v))
+	}
+	for i := range v {
+		i := i
+		fc := &graphql.FieldContext{
+			Index:  &i,
+			Result: &v[i],
+		}
+		ctx := graphql.WithFieldContext(ctx, fc)
+		f := func(i int) {
+			defer func() {
+				if r := recover(); r != nil {
+					ec.Error(ctx, ec.Recover(ctx, r))
+					ret = nil
+				}
+			}()
+			if !isLen1 {
+				defer wg.Done()
+			}
+			ret[i] = ec.marshalNOfficeUserRole2ᚖgoravelᚋappᚋmodelsᚐOfficeUserRole(ctx, sel, v[i])
+		}
+		if isLen1 {
+			f(i)
+		} else {
+			go f(i)
+		}
+
+	}
+	wg.Wait()
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNOfficeUserRole2ᚖgoravelᚋappᚋmodelsᚐOfficeUserRole(ctx context.Context, sel ast.SelectionSet, v *models.OfficeUserRole) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._OfficeUserRole(ctx, sel, v)
+}
+
 func (ec *executionContext) unmarshalNString2string(ctx context.Context, v any) (string, error) {
 	res, err := graphql.UnmarshalString(v)
 	return res, graphql.ErrorOnPath(ctx, err)
@@ -3753,6 +5173,49 @@ func (ec *executionContext) marshalOBoolean2ᚖbool(ctx context.Context, sel ast
 	return res
 }
 
+func (ec *executionContext) marshalOOfficeRole2ᚖgoravelᚋappᚋmodelsᚐOfficeRole(ctx context.Context, sel ast.SelectionSet, v *models.OfficeRole) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._OfficeRole(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalOString2ᚕstringᚄ(ctx context.Context, v any) ([]string, error) {
+	if v == nil {
+		return nil, nil
+	}
+	var vSlice []any
+	vSlice = graphql.CoerceList(v)
+	var err error
+	res := make([]string, len(vSlice))
+	for i := range vSlice {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
+		res[i], err = ec.unmarshalNString2string(ctx, vSlice[i])
+		if err != nil {
+			return nil, err
+		}
+	}
+	return res, nil
+}
+
+func (ec *executionContext) marshalOString2ᚕstringᚄ(ctx context.Context, sel ast.SelectionSet, v []string) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	ret := make(graphql.Array, len(v))
+	for i := range v {
+		ret[i] = ec.marshalNString2string(ctx, sel, v[i])
+	}
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
 func (ec *executionContext) unmarshalOString2ᚖstring(ctx context.Context, v any) (*string, error) {
 	if v == nil {
 		return nil, nil
@@ -3769,6 +5232,13 @@ func (ec *executionContext) marshalOString2ᚖstring(ctx context.Context, sel as
 	_ = ctx
 	res := graphql.MarshalString(*v)
 	return res
+}
+
+func (ec *executionContext) marshalOUser2ᚖgoravelᚋappᚋmodelsᚐUser(ctx context.Context, sel ast.SelectionSet, v *models.User) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._User(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalO__EnumValue2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐEnumValueᚄ(ctx context.Context, sel ast.SelectionSet, v []introspection.EnumValue) graphql.Marshaler {

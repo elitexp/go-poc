@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"context"
 	"fmt"
 	"io"
 	sthttp "net/http"
@@ -8,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/99designs/gqlgen/graphql"
 	"github.com/99designs/gqlgen/graphql/handler"
 	"github.com/99designs/gqlgen/graphql/handler/extension"
 	"github.com/99designs/gqlgen/graphql/handler/lru"
@@ -15,6 +17,8 @@ import (
 	"github.com/99designs/gqlgen/graphql/playground"
 	contracthttp "github.com/goravel/framework/contracts/http"
 	"github.com/vektah/gqlparser/v2/ast"
+
+	"go-directives/directives"
 
 	"goravel/app/facades"
 	"goravel/app/http/controllers/voyager"
@@ -29,7 +33,7 @@ func NewGraphQLController() *GraphQLController {
 	srv := handler.New(graph.NewExecutableSchema(graph.Config{
 		Resolvers: &graph.Resolver{},
 		Directives: graph.DirectiveRoot{
-			HasMany:   graph.HasManyDirective,
+			HasMany:   newHasManyDirectiveResolver(),
 			BelongsTo: graph.BelongsToDirective,
 		},
 	}))
@@ -50,6 +54,14 @@ func NewGraphQLController() *GraphQLController {
 	})
 
 	return &GraphQLController{srv: srv}
+}
+
+func newHasManyDirectiveResolver() func(ctx context.Context, obj any, next graphql.Resolver, table string, foreignKey string, localKey string) (any, error) {
+	registry := directives.NewRegistry()
+	registry.Register("hasMany", func() directives.DirectiveResolver {
+		return directives.NewHasManyDirective(facades.Orm())
+	})
+	return registry.ResolverHasMany("hasMany")
 }
 
 func (c *GraphQLController) Serve(ctx contracthttp.Context) contracthttp.Response {
