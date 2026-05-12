@@ -33,12 +33,7 @@ func (r *officeResolver) DeactivatedAt(ctx context.Context, obj *models.Office) 
 
 // Users is the resolver for the users field.
 func (r *officeResolver) Users(ctx context.Context, obj *models.Office, roles []string, includeDeactivated *bool) ([]*models.OfficeUserRole, error) {
-	var users []*models.OfficeUserRole
-	query := officeUserRolesQuery(roles, includeDeactivated).Where("office_user_roles.office_id", obj.ID)
-	if err := query.Get(&users); err != nil {
-		return nil, fmt.Errorf("failed to fetch office users: %w", err)
-	}
-	return users, nil
+	return obj.Users, nil
 }
 
 // CreatedAt is the resolver for the createdAt field.
@@ -130,12 +125,7 @@ func (r *userResolver) ID(ctx context.Context, obj *models.User) (string, error)
 
 // OfficeUserRoles is the resolver for the officeUserRoles field.
 func (r *userResolver) OfficeUserRoles(ctx context.Context, obj *models.User, roles []string, includeDeactivated *bool) ([]*models.OfficeUserRole, error) {
-	var officeUserRoles []*models.OfficeUserRole
-	query := officeUserRolesQuery(roles, includeDeactivated).Where("office_user_roles.user_id", obj.ID)
-	if err := query.Get(&officeUserRoles); err != nil {
-		return nil, fmt.Errorf("failed to fetch office user roles: %w", err)
-	}
-	return officeUserRoles, nil
+	return obj.OfficeUserRoles, nil
 }
 
 // CreatedAt is the resolver for the createdAt field.
