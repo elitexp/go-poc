@@ -20,7 +20,11 @@ type User {
   name: String!
   email: String!
   offices: [Office!]!
-  officeUserRoles(roles: [String!], includeDeactivated: Boolean = false): [OfficeUserRole!]! @hasMany(table: "office_user_roles", foreignKey: "user_id", localKey: "id")
+  officeUserRoles(
+    roles: [String!]
+    includeDeactivated: Boolean = false
+  ): [OfficeUserRole!]!
+    @hasMany(table: "office_user_roles", foreignKey: "user_id", localKey: "id")
   createdAt: String!
   updatedAt: String!
 }
@@ -32,7 +36,15 @@ type Office {
   crmId: String!
   provinceId: ID!
   deactivatedAt: String
-  users(roles: [String!], includeDeactivated: Boolean = false): [OfficeUserRole!]! @hasMany(table: "office_user_roles", foreignKey: "office_id", localKey: "id")
+  users(
+    roles: [String!]
+    includeDeactivated: Boolean = false
+  ): [OfficeUserRole!]!
+    @hasMany(
+      table: "office_user_roles"
+      foreignKey: "office_id"
+      localKey: "id"
+    )
   createdAt: String!
   updatedAt: String!
 }
@@ -45,7 +57,8 @@ type OfficeUserRole {
   deactivatedAt: String
   createdAt: String!
   updatedAt: String!
-  role: OfficeRole @belongsTo(table: "office_roles", foreignKey: "role_id", ownerKey: "id")
+  role: OfficeRole
+    @belongsTo(table: "office_roles", foreignKey: "role_id", ownerKey: "id")
   user: User @belongsTo(table: "users", foreignKey: "user_id", ownerKey: "id")
 }
 
